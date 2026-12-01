@@ -30,10 +30,18 @@ for (const root of [join(out, 'game'), join(out, 'screenshots')]) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) pending.push(path);
       else if (entry.isFile()) chmodSync(path, 0o644);
+      // Symbolic links are never followed or chmodded: a link could point
+      // outside the output tree, and its target's mode is not ours to set.
     }
   }
 }
-chmodSync(out, 0o755);
+
+// NOTE: never chmod the output root itself. The grader owns /output — it is a
+// root-owned mount point and this program runs as an unprivileged user, so
+// chmod on it fails EPERM and kills the run before any output is written. The
+// loop above already fixes the modes of everything this program created under
+// the root, which is all that needs fixing; the root's own mode is the
+// grader's business, not the entry's.
 
 // The scorer's caps: text_max_bytes shapes the dossier text; the rest refuse an
 // entry the scorer would refuse (more than 4 screenshots or one over 256 KiB;
